@@ -51,8 +51,9 @@ CompanIA/
 3. **Start the backend (Java 21 + Spring Boot):**
    ```powershell
    cd apps/api
-   mvn spring-boot:run
+   .\mvnw.cmd spring-boot:run
    ```
+   *(On Linux/macOS, run `./mvnw spring-boot:run`.)*
    * Health check: `http://localhost:8080/actuator/health`
 
 4. **Start the frontend (React + Phaser 3 + xterm.js):**

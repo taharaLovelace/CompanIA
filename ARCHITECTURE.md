@@ -8,7 +8,7 @@
 
 * **Initial model:** Open-Source, *Self-Hosted* (`docker compose up` + local execution), built in public (*Build in Public*).
 * **Generic and extensible domain:** Users create their own "company", define departments/rooms, hierarchy (org chart), agent profiles, models/CLIs, and tools/skills. The project will ship ready-to-use templates (e.g., *Product/Tech Startup*, *Content Agency*, *Research Team*) to avoid a "blank canvas" experience.
-* **Scalability & Commercial Path (future Open-Core):** Modular architecture with clean boundaries (Ports & Adapters), enabling future evolution toward a multi-tenant SaaS (SSO authentication, real-time human collaboration, isolated cloud container executions, and a template/skill marketplace).
+* **Scalability & Commercial Path (future Open-Core):** Modular architecture with clean boundaries (Ports & Adapters), enabling future evolution toward a multi-tenant SaaS (real-time human collaboration, isolated cloud container executions, and a template/skill marketplace).
 * **Engineering & Portfolio Focus:** Demonstrate production-grade Software Engineering (Java + Spring Boot, concurrency, WebSockets, RAG with `pgvector`, Testcontainers testing) combined with **DevSecOps** pillars (governance, auditing, sandboxing, observability, CI/CD, and IaC).
 
 ---
@@ -37,7 +37,7 @@ The backend follows a **Modular Monolith with Hexagonal Architecture (Ports & Ad
 │  ├── runtime/        AgentRuntimePort -> LocalPtyAdapter & LlmApiAdapter│
 │  ├── orchestration/  Sessions, Meetings, Delegation, War Room, Burnout  │
 │  ├── knowledge/      Obsidian Vault Sync (.md) <-> Embeddings (RAG)     │
-│  └── governance/     Audit Log, Command Policies, Metrics/OTel          │
+│  └── governance/     Auth (JWT + Argon2id), Audit Log, Policies, OTel   │
 └───────────────┬──────────────────────┬────────────────────┬─────────────┘
                 │                      │                    │
        ┌────────▼────────┐    ┌────────▼────────┐  ┌────────▼────────┐
@@ -146,6 +146,7 @@ vault/<company-slug>/
 
 Capabilities designed into the base architecture for real security and strong engineering value:
 
+* **Authentication & Access Control:** Single, unified authentication layer based on **Spring Security + stateless JWT** (protecting both REST endpoints and WebSocket terminal handshakes) with **Argon2id** password hashing — ensuring sensitive company data and local PTY execution remain protected even in self-hosted local deployments.
 * **Execution Governance:** Explicit allowlist of permitted commands/CLIs and working directories per agent, preventing arbitrary execution outside authorized scopes.
 * **Secrets Management:** API keys and credentials always live in environment variables / local secret stores — never persisted in plaintext in the database or inside `./vault`.
 * **Audit Trail:** Structured, searchable log of sent prompts, executed commands, meetings, recorded decisions, and War Room events.
@@ -178,6 +179,7 @@ CompanIA/
 
 ### Phase 1 — Foundation & Live Office with Mirrored Terminal (Core MVP)
 * Monorepo setup (`apps/api`, `apps/web`, `docker-compose.yml` with Postgres+pgvector and Redis, Flyway migrations).
+* Single authentication layer (**Spring Security + JWT + Argon2id** password hashing) protecting REST APIs and WebSocket sessions, keeping company data and PTY access secured even locally.
 * CRUD for Company, Departments/Rooms, Hierarchy, and Agents + 1 ready-to-use company template.
 * 2D pixel-art map in **Phaser 3** with basic agent movement and live state updates via WebSocket.
 * **Local PTY Runtime (`pty4j` + WebSocket + `xterm.js`):** clicking or approaching an agent opens the live AI session terminal (Gemini CLI / Codex CLI / shell) and lets the user send prompts.

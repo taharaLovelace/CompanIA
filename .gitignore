@@ -19,6 +19,7 @@ hs_err_pid*
 node_modules/
 apps/web/dist/
 apps/web/.vite/
+*.tsbuildinfo
 npm-debug.log*
 pnpm-debug.log*
 yarn-error.log*
