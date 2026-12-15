@@ -1,0 +1,42 @@
+# Environment variables (never commit real secrets)
+.env
+.env.local
+.env.*.local
+
+# Local Obsidian Vault data (keep folder tracked, ignore user company vaults)
+vault/*
+!vault/.gitkeep
+
+# Java / Maven
+apps/api/target/
+*.class
+*.jar
+*.war
+*.ear
+hs_err_pid*
+
+# Node / Frontend
+node_modules/
+apps/web/dist/
+apps/web/.vite/
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+
+# IDEs & Editors
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+.classpath
+.project
+.settings/
+
+# OS & Temp
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+
+# Local scratch notes
+brainstorm.txt

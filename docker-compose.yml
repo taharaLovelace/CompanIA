@@ -1,0 +1,43 @@
+name: compania
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: compania-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-compania}
+      POSTGRES_USER: ${POSTGRES_USER:-compania}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-compania_dev_change_me}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - compania_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-compania} -d ${POSTGRES_DB:-compania}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: compania-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - compania_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+# Note: In Phase 1 local development, `apps/api` runs directly on the host
+# so it can spawn and mirror local AI CLI sessions (Gemini CLI / Codex CLI) via PTY.
+# Containerized API + remote PTY Bridge deployment will be added in Phase 4.
+
+volumes:
+  compania_pgdata:
+  compania_redisdata:
