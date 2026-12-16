@@ -69,6 +69,7 @@ CompanIA/
 ## Architecture Decision Records (ADRs)
 
 * [ADR-0001: Modular Monolith in Java 21 and Hybrid Runtime (Local PTY + LLM API)](./docs/adr/0001-modular-monolith-and-hybrid-runtime.md)
+* [ADR-0002: Observability with Micrometer, Prometheus, and Grafana from Phase 1](./docs/adr/0002-observability-prometheus-grafana.md)
 
 ---
 

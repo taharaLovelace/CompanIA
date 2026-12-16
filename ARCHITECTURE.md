@@ -63,6 +63,7 @@ The backend follows a **Modular Monolith with Hexagonal Architecture (Ports & Ad
 | **Database & RAG** | **PostgreSQL 16 + `pgvector`** | Unifies relational data and vector/hybrid search in a single robust database, reducing operational complexity. |
 | **Messaging / Cache** | **Redis** | Pub/Sub for real-time office events, ephemeral state management, and orchestration queues. |
 | **Knowledge Base** | **Markdown Vault (Obsidian-compatible)** | Local `.md` files with YAML frontmatter and `[[wiki-links]]` that are Git-versionable and live-editable in Obsidian. |
+| **Observability** | **Spring Actuator + Micrometer + Prometheus + Grafana** | Built-in JVM/HTTP/HikariCP telemetry plus custom domain metrics scraped by Prometheus and rendered in auto-provisioned Grafana dashboards (`docker compose --profile observability`). |
 | **Infra & Quality** | Docker Compose, Flyway, Testcontainers, GitHub Actions, Trivy, Terraform | Reproducible environment, real integration tests, automated pipeline security scanning, and IaC for cloud evolution. |
 
 ---
@@ -150,7 +151,7 @@ Capabilities designed into the base architecture for real security and strong en
 * **Execution Governance:** Explicit allowlist of permitted commands/CLIs and working directories per agent, preventing arbitrary execution outside authorized scopes.
 * **Secrets Management:** API keys and credentials always live in environment variables / local secret stores — never persisted in plaintext in the database or inside `./vault`.
 * **Audit Trail:** Structured, searchable log of sent prompts, executed commands, meetings, recorded decisions, and War Room events.
-* **Observability:** Metrics exposed via **Spring Actuator + Micrometer / OpenTelemetry** (active PTY sessions, LLM latency, estimated token/context usage, burnout events) and structured JSON logs.
+* **Observability:** Metrics exposed via **Spring Actuator + Micrometer (`micrometer-registry-prometheus`)** at `/actuator/prometheus`, scraped by **Prometheus** and visualized in **Grafana** with Git-versioned auto-provisioning under `infra/docker/` (optional Docker Compose `observability` profile, using `host.docker.internal` + `extra_hosts` for Windows/Linux compatibility). Metrics cover both runtime internals (JVM, Virtual Threads, HTTP latency, HikariCP pool) and custom CompanIA domain telemetry (`compania_auth_login_attempts_total`, `compania_pty_sessions_active`, `compania_agent_burnout_percent`, `compania_vacations_total`, `compania_rag_query_duration_seconds`, `compania_war_room_events_total`), alongside structured JSON logs and future OpenTelemetry tracing. The `/actuator/prometheus` endpoint is isolated/protected so metrics are never publicly exposed.
 * **CI Quality & Security:** GitHub Actions running builds, unit tests, integration tests with **Testcontainers** (`postgres:16-pgvector`), and dependency/vulnerability scanning with **Trivy**.
 
 ---
@@ -180,6 +181,7 @@ CompanIA/
 ### Phase 1 — Foundation & Live Office with Mirrored Terminal (Core MVP)
 * Monorepo setup (`apps/api`, `apps/web`, `docker-compose.yml` with Postgres+pgvector and Redis, Flyway migrations).
 * Single authentication layer (**Spring Security + JWT + Argon2id** password hashing) protecting REST APIs and WebSocket sessions, keeping company data and PTY access secured even locally.
+* **Observability Foundation (Prometheus + Grafana):** add `micrometer-registry-prometheus`, expose a secured/isolated `/actuator/prometheus` endpoint, add an optional `observability` profile to `docker-compose.yml`, and version initial Grafana datasource + starter dashboard provisioning under `infra/docker/` (starting with JVM/HTTP/DB metrics + `compania_auth_login_attempts_total` and `compania_pty_sessions_active`).
 * CRUD for Company, Departments/Rooms, Hierarchy, and Agents + 1 ready-to-use company template.
 * 2D pixel-art map in **Phaser 3** with basic agent movement and live state updates via WebSocket.
 * **Local PTY Runtime (`pty4j` + WebSocket + `xterm.js`):** clicking or approaching an agent opens the live AI session terminal (Gemini CLI / Codex CLI / shell) and lets the user send prompts.
@@ -189,17 +191,18 @@ CompanIA/
 * Automatic creation of the Obsidian-compatible `./vault` folder structure.
 * `VaultSyncService` + chunking + embedding generation (via Gemini/OpenAI API) + hybrid search in `pgvector`.
 * Visual **Burnout** meter on the map + full **"Take a Vacation"** workflow (compaction/handover -> Vault -> break room -> fresh session).
+* Expand Grafana dashboards with `compania_agent_burnout_percent`, `compania_vacations_total`, and `compania_rag_query_duration_seconds` metrics.
 * **Showcase Milestone #2:** Split-screen demo (CompanIA + Obsidian updating notes live) + a burned-out agent taking a vacation.
 
 ### Phase 3 — Orchestration: Meetings, Delegation & War Room
 * **Meeting** workflow: agents walk to the meeting room, shared RAG context, Lead agent decomposes tasks and delegates to subordinates, minutes saved to the Vault.
 * **War Room** workflow: interrupt/pause active sessions, visual emergency alert across the office, joint incident resolution, and automatic *post-mortem* generation.
-* Governance controls (directory/command allowlists, audit log, and basic budget/rate limits).
+* Governance controls (directory/command allowlists, audit log, and basic budget/rate limits) + `compania_war_room_events_total` and orchestration metrics in Prometheus/Grafana.
 * **Showcase Milestone #3:** Demo of a War Room interrupting the entire office and automatically recording the incident decision.
 
 ### Phase 4 — Enterprise Polish, Open-Source & Cloud Ready
 * Additional company templates + polished onboarding documentation (`README`, ADRs in `docs/adr/`).
 * Full GitHub Actions CI/CD pipeline (build, Testcontainers, Trivy security scan).
-* Observability dashboard (Micrometer/OpenTelemetry + session and burnout metrics).
+* Production observability polish: Prometheus alerting rules, refined Grafana dashboards, structured JSON logs, and OpenTelemetry distributed tracing.
 * **Terraform** modules + full containerization (including remote PTY Bridge / Sandbox architecture).
 * **Showcase Milestone #4:** Technical deep-dive article covering the architecture (Java 21 Virtual Threads + PTY + pgvector + Phaser) and public open-source launch.
